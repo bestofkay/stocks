@@ -5,6 +5,7 @@
 ## Platform
 
 - Portal: `https://app.atlassportfolios.com/customers/` (CitiTrader — Caladata Folio)
+- Shared white-label base: `app/connectors/caladata_folio` (also used by SMADAC)
 - Auth: `POST /folio/authCustomer?a=v` (password version) then `POST /folio/authCustomer` with `un` + double-SHA-512 hex password
 - Session cookies: `JSESSIONID`, `U_ID`
 - Data plane: WebSocket `wss://app.atlassportfolios.com/cftrader?id={userId}` (Folio JSON `svc` / `inf` / `actn`)

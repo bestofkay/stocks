@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import base64
 import logging
+import re
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Any, ClassVar
@@ -164,8 +165,24 @@ class ZanibalIWConnector(BrokerConnector):
                 raise AppError(ErrorCode.PROVIDER_UNAVAILABLE,
                                f"{self.provider_name} login form not found; the portal may have changed", status_code=503)
             fields = form.fields()
+            # Browsers submit valueless checked radios as "on"; keep antiforgery happy.
+            for name, typ in form.input_types.items():
+                if typ == "radio" and fields.get(name) == "":
+                    fields[name] = "on"
             fields["UserName"] = username
-            fields["Password"] = aes_cryptojs_encrypt(password, self.password_aes_key) if self.password_aes_key else password
+            if self.password_aes_key is not None:
+                # Prefer the key embedded in this login HTML (some portals rotate enkey per load).
+                scraped = re.search(r"var\s+enkey\s*=\s*'([0-9]{16})'", resp.text)
+                aes_key = scraped.group(1) if scraped else self.password_aes_key
+                if not aes_key:
+                    raise AppError(
+                        ErrorCode.PROVIDER_UNAVAILABLE,
+                        f"{self.provider_name} login page AES key (enkey) not found",
+                        status_code=503,
+                    )
+                fields["Password"] = aes_cryptojs_encrypt(password, aes_key)
+            else:
+                fields["Password"] = password
             resp, page = await self._post_form(urljoin(str(resp.url), form.action or self.url("/Home/Login")), fields)
             return await self._classify_after_login(page, str(resp.url), otp)
         except AppError:

@@ -1,20 +1,24 @@
-# Zanibal E-Business Suite connectors (WSTC, SISL)
+# Zanibal E-Business Suite connectors (WSTC, SISL, First Securities)
 
-**Status: `scaffolded`** for both. WSTC pages/forms were observed in an authorized session (2026-11-02);
+**Status: `scaffolded`** for all three. WSTC pages/forms were observed in an authorized session (2026-11-02);
 SISL shares the software and its login page was inspected (2026-10-31), but its post-login pages
-were not observed. Flip each to `operational` after `scripts/record_iw_flow.py <provider>` passes.
+were not observed. First Securities (2026-11-23) matches the same CustInfo/Trade surface; its login
+`enkey` rotates per page load. Flip each to `operational` after `scripts/record_iw_flow.py <provider>` passes.
 
 | Provider id | Portal | Base path | Login password |
 |-------------|--------|-----------|----------------|
 | `wstc` | https://customerportal.wstc.com.ng | `/iwnewebiz` | AES-encrypted client-side (CryptoJS AES-128-CBC, key = IV = fixed string in the login page script) |
 | `sisl` | https://www.sislbrokerage.com | `/IW` | Sent as typed; anti-forgery field is renamed `__RequestVerificationToken_<suffix>` |
+| `firstsecurities` | https://myportfolio.first-securities.com | `/securities` | AES-encrypted; `var enkey` is scraped from the login HTML (rotates per load) |
 
 ## Design
 
 - `app/connectors/zanibal_iw/` — shared base (`base.py`), stdlib HTML extractor (`html.py`), page parsers (`parser.py`).
   Not a connector itself (no `connector.py`), so discovery skips it.
-- `app/connectors/wstc/connector.py`, `app/connectors/sisl/connector.py` — ~15-line subclasses (origin, base path, AES key or none).
+- `app/connectors/wstc/connector.py`, `app/connectors/sisl/connector.py`, `app/connectors/firstsecurities/connector.py` —
+  thin subclasses (origin, base path, AES key or none).
 - Adding another IW broker = one more subclass with its origin/base path; check the login page for client-side encryption.
+- When AES is enabled, the base prefers `var enkey = '…'` from the login HTML over the ClassVar fallback.
 - Plain httpx with a cookie jar; redirects followed manually and every hop checked against the allow-list.
 - Columns are located by header text, not table id (ids differ between deployments).
 - The cookie session is stored encrypted as `options_patch["api_session"]["cookies"]` and resumed when still valid.
@@ -31,7 +35,7 @@ were not observed. Flip each to `operational` after `scripts/record_iw_flow.py <
 | Transactions | Statement POST (last 365 days; Debit/Credit) + `CustInfo/PortfolioTransactions` (type, symbol, units, price, fees, proceeds) |
 | Instruments | `Research/MarketStats` (366 symbols with OHLC/close; no names) |
 | Orders | `Trade/Trade` form → **Preview Order** POST → confirm form on the preview page (posted as-is) |
-| Deposit instructions | **Not offered** (no funding account shown in the portal) |
+| Deposit instructions | **Not offered** on WSTC/SISL. First Securities: dashboard / `Default/Start` shared First Bank VA |
 
 ### Order form fields (POST `Trade/Trade`)
 
@@ -54,6 +58,7 @@ Amount orders use `Trade/LastTrade` (double-encoded JSON) for the price and roun
 $env:IW_USER='<user id>'; $env:IW_PASS='<password>'
 python scripts\record_iw_flow.py wstc
 python scripts\record_iw_flow.py sisl
+python scripts\record_iw_flow.py firstsecurities
 ```
 Read-only. On `ALL PASSED`, set `implementation_status = ImplementationStatus.OPERATIONAL` on that subclass
 and update `tests/test_registry.py` and the provider tables.

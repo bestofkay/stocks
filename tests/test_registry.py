@@ -35,17 +35,38 @@ def test_afrinvestor_registered():
     assert vt.implementation_status == ImplementationStatus.SCAFFOLDED
     assert vt.operational is False
     assert "client.vetiva.com" in vt.approved_domains
-    for pid in ("wstc", "sisl"):
+    for pid in ("wstc", "sisl", "firstsecurities"):
         iw = providers[pid]
         assert iw.implementation_status == ImplementationStatus.SCAFFOLDED
         assert iw.operational is False
     assert "customerportal.wstc.com.ng" in providers["wstc"].approved_domains
     assert "www.sislbrokerage.com" in providers["sisl"].approved_domains
+    assert "myportfolio.first-securities.com" in providers["firstsecurities"].approved_domains
+    pac = providers["pacsecurities"]
+    assert pac.provider_name == "PAC Securities"
+    assert pac.implementation_status == ImplementationStatus.OPERATIONAL
+    assert pac.operational is True
+    assert "pac-sec.portal.prod.mywealthcare.io" in pac.approved_domains
     cd = providers["cordros"]
     assert cd.implementation_status == ImplementationStatus.SCAFFOLDED and cd.operational is False
     assert "unified.cordros.com" in cd.approved_domains
     inw = providers["investnow"]
     assert inw.implementation_status == ImplementationStatus.SCAFFOLDED and inw.operational is False
+    capex = providers["capex"]
+    assert capex.provider_name == "Capital Express"
+    assert capex.implementation_status == ImplementationStatus.SCAFFOLDED
+    assert capex.operational is False
+    assert "app.capexng.com" in capex.approved_domains
+    smadac = providers["smadac"]
+    assert smadac.provider_name == "SMADAC Securities Limited"
+    assert smadac.implementation_status == ImplementationStatus.OPERATIONAL
+    assert smadac.operational is True
+    assert "online.smadacsecuritiesltd.com" in smadac.approved_domains
+    ava = providers["ava"]
+    assert ava.provider_name == "AVA Securities Limited"
+    assert ava.implementation_status == ImplementationStatus.OPERATIONAL
+    assert ava.operational is True
+    assert "invest.avacapitalplcgroup.com" in ava.approved_domains
     example = providers["example_broker"]
     assert example.implementation_status == ImplementationStatus.REGISTERED
     assert example.operational is False

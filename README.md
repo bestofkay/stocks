@@ -106,9 +106,18 @@ Connectors are discovered from `app/connectors/*/connector.py`.
 | `fundvine` | **operational** (live-verified; Paystack funding / EqtyMandate orders) | Authenticated HTTP (NaYa OMS cookies + ASMX); see [docs/FUNDVINE.md](docs/FUNDVINE.md) |
 | `iconstock` | **operational** (live-verified; Paystack funding / EqtyMandate orders) | Authenticated HTTP (NaYa OMS cookies + ASMX); see [docs/ICONSTOCK.md](docs/ICONSTOCK.md) |
 | `atlas` | **operational** (live-verified; Folio WebSocket dashboard / markets) | Authenticated HTTP + WebSocket (Caladata Folio CitiTrader); see [docs/ATLAS.md](docs/ATLAS.md) |
+| `smadac` | **operational** (live-verified; Folio WebSocket dashboard) | Authenticated HTTP + WebSocket (Caladata Folio / SMATrade); see [docs/SMADAC.md](docs/SMADAC.md) |
+| `ava` | **operational** (live-verified; APEX dashboard and valuation PDF) | Authenticated HTTP (Oracle APEX / ORDS); see [docs/AVA.md](docs/AVA.md) |
+| `coronation` | **operational** (live-verified; VNUBAN funding pending until brokerage wallet issued) | Authenticated HTTP (cookie JWT + AES-GCM); see [docs/CORONATION.md](docs/CORONATION.md) |
+| `meritrade` | **operational** (live-verified; Paystack-Titan VNUBAN / equity orders) | Authenticated HTTP (Bearer + registration key); see [docs/MERITRADE.md](docs/MERITRADE.md) |
+| `capex` | **scaffolded** (BFF routes observed; upstream login returns 502) | Authenticated HTTP (Auth.js session + Bearer); see [docs/CAPEX.md](docs/CAPEX.md) |
+| `capitalbancorp` | **operational** (live-verified; dashboard sync; orders/deposits pending) | Playwright Blazor TradePal; see [docs/CAPITALBANCORP.md](docs/CAPITALBANCORP.md) |
 | `vetiva` | **scaffolded** (endpoints live-observed; pending live run) | Authenticated HTTP (Bearer JWT); see [docs/VETIVA.md](docs/VETIVA.md) |
 | `wstc` | **scaffolded** (pages live-observed; pending live run) | Zanibal E-Business Suite (HTML); see [docs/ZANIBAL_IW.md](docs/ZANIBAL_IW.md) |
 | `sisl` | **scaffolded** (same software as WSTC; login page inspected) | Zanibal E-Business Suite (HTML); see [docs/ZANIBAL_IW.md](docs/ZANIBAL_IW.md) |
+| `firstsecurities` | **scaffolded** (Zanibal IW; rotating AES enkey; First Bank deposits) | Zanibal E-Business Suite (HTML); see [docs/ZANIBAL_IW.md](docs/ZANIBAL_IW.md) |
+| `pacsecurities` | **operational** (live-verified; MyWealthCare NextAuth + tRPC) | Authenticated HTTP; see [docs/MYWEALTHCARE.md](docs/MYWEALTHCARE.md) |
+| `investmountain` | **operational** (live-verified; Tradebook ABP TokenAuth on :21021) | Authenticated HTTP; see [docs/INVESTMOUNTAIN.md](docs/INVESTMOUNTAIN.md) |
 | `cordros` | **scaffolded** (live replay 10/10; portfolio needs KYC) | Authenticated HTTP (Bearer JWT, SymPlus gateway); see [docs/CORDROS.md](docs/CORDROS.md) |
 | `investnow` | **scaffolded** (browser-driven; funds/wealth/trust, no stocks/orders) | Playwright login + captured app JSON; see [docs/INVESTNOW.md](docs/INVESTNOW.md) |
 | `example_broker` | **registered** (template only) | Authenticated HTTP |
@@ -126,7 +135,7 @@ See [docs/ADDING_PROVIDERS.md](docs/ADDING_PROVIDERS.md) to add brokers without 
 - Auth rate limiting, request size limits, security headers
 - Browser navigation restricted to provider allow-lists (SSRF protection)
 - Secrets redacted from logs and audit metadata
-- Portfolio sync remains read-only by default; deposits/orders are available only when a connector advertises those capabilities (Afrinvestor, CardinalStone, InvestNaija, Fundvine, ICON Stock, Atlas: funding instructions + equity buy/sell). No withdrawals/transfers.
+- Portfolio sync remains read-only by default; deposits/orders are available only when a connector advertises those capabilities (Afrinvestor, CardinalStone, InvestNaija, Fundvine, ICON Stock, Atlas, SMADAC, Coronation, Meritrade: funding instructions + equity buy/sell). No withdrawals/transfers.
 
 ## Scheduling
 

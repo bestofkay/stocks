@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Live read-only check of a Zanibal E-Business Suite connector (wstc or sisl). No orders placed.
+"""Live read-only check of a Zanibal E-Business Suite connector. No orders placed.
 
 Credentials from env IW_USER / IW_PASS (IW_OTP only if the portal asks for a code).
 Writes a redacted transcript to logs/<provider>_flow.json (no cookies or credentials).
@@ -7,6 +7,7 @@ Writes a redacted transcript to logs/<provider>_flow.json (no cookies or credent
     $env:IW_USER='<user id>'; $env:IW_PASS='...'
     python scripts\\record_iw_flow.py wstc
     python scripts\\record_iw_flow.py sisl
+    python scripts\\record_iw_flow.py firstsecurities
 """
 
 from __future__ import annotations
@@ -35,8 +36,8 @@ os.environ.setdefault("APP_SECRET_KEY", os.environ.get("APP_SECRET_KEY") or ("x"
 from app.connectors.registry import create_connector  # noqa: E402
 
 PROVIDER = (sys.argv[1] if len(sys.argv) > 1 else "wstc").strip().lower()
-if PROVIDER not in {"wstc", "sisl"}:
-    raise SystemExit("usage: record_iw_flow.py wstc|sisl")
+if PROVIDER not in {"wstc", "sisl", "firstsecurities"}:
+    raise SystemExit("usage: record_iw_flow.py wstc|sisl|firstsecurities")
 
 
 def _jsonable(value):
@@ -105,6 +106,8 @@ async def main() -> int:
         inst = await step("list_instruments", c.list_instruments(per_page=5))
         if inst is not None:
             out["instrument_total"] = inst.total
+        if PROVIDER == "firstsecurities":
+            await step("get_deposit_instructions", c.get_deposit_instructions())
     finally:
         await c.disconnect()
 

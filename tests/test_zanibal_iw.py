@@ -1,4 +1,4 @@
-"""Zanibal E-Business Suite (WSTC / SISL) parser + connector tests — no network."""
+"""Zanibal E-Business Suite (WSTC / SISL / First Securities) parser + connector tests — no network."""
 
 from __future__ import annotations
 
@@ -9,7 +9,8 @@ from urllib.parse import parse_qs
 import httpx
 import pytest
 
-from app.connectors.models import OrderRequest, OrderSide, OrderType
+from app.connectors.firstsecurities.connector import FirstSecuritiesConnector, _deposit_from_text
+from app.connectors.models import DataCapability, OrderRequest, OrderSide, OrderType
 from app.connectors.sisl.connector import SISLConnector
 from app.connectors.wstc.connector import WSTCConnector
 from app.connectors.zanibal_iw import parser
@@ -79,9 +80,9 @@ def test_cash_summary_transactions_instruments():
 
 class FakePortal:
     def __init__(self, base: str, login_page: str, *, password_expected: str, trade_page="trade.html",
-                 preview="order_preview.html"):
+                 preview="order_preview.html", home_page="dashboard.html"):
         self.base, self.login_page, self.pw = base, login_page, password_expected
-        self.trade_page, self.preview = trade_page, preview
+        self.trade_page, self.preview, self.home_page = trade_page, preview, home_page
         self.logged_in = False
         self.posts: list[tuple[str, dict]] = []
 
@@ -103,7 +104,8 @@ class FakePortal:
             return self.html("login_failed.html")
         if not self.logged_in and request.headers.get("cookie", "").find("sess=abc") < 0:
             return httpx.Response(302, headers={"location": f"{self.base}/Home/Login"})
-        routes = {"": "dashboard.html", "/CustInfo/AccountStatement": "statement.html",
+        routes = {"": self.home_page, "/Default/Start": self.home_page,
+                  "/CustInfo/AccountStatement": "statement.html",
                   "/CustInfo/ChartSummaryPerStock": "summary_per_stock.html", "/CustInfo/PortfolioHoldings": "holdings.html",
                   "/CustInfo/PortfolioTransactions": "portfolio_transactions.html", "/Research/MarketStats": "market_stats.html",
                   "/Trade/Trade": self.trade_page}
@@ -201,4 +203,34 @@ async def test_order_guards():
     assert exc.value.status_code == 422 and "Insufficient" in str(exc.value)
     with pytest.raises(AppError):
         await c.place_order(OrderRequest(side=OrderSide.BUY, symbol="NOTREAL", quantity=Decimal("1")))
+    await c.disconnect()
+
+
+def test_firstsecurities_deposit_parser():
+    d = _deposit_from_text((FIX / "dashboard_firstsecurities_funding.html").read_text(encoding="utf-8"))
+    assert d is not None
+    assert d.bank_name == "First Bank"
+    assert d.account_number == "2001117639"
+    assert d.account_name == "First Securities Limited"
+
+
+async def test_firstsecurities_scrapes_rotating_enkey_and_deposits():
+    key = "9168114071464376"
+    pw = aes_cryptojs_encrypt("pw", key)
+    fake = FakePortal(
+        "/securities",
+        "login_firstsecurities.html",
+        password_expected=pw,
+        home_page="dashboard_firstsecurities_funding.html",
+    )
+    c = FirstSecuritiesConnector()
+    c.transport = httpx.MockTransport(fake)
+    auth = await c.authenticate({"username": "user1", "password": "pw"})
+    assert auth.success
+    login_post = next(f for p, f in fake.posts if p == "/Home/Login")
+    assert login_post["Password"] == pw
+    assert login_post.get("tab") == "on"
+    assert DataCapability.DEPOSIT_INSTRUCTIONS in FirstSecuritiesConnector.metadata().capabilities
+    dep = await c.get_deposit_instructions()
+    assert dep.account_number == "2001117639" and dep.bank_name == "First Bank"
     await c.disconnect()

@@ -61,3 +61,6 @@ temp/
 secrets/
 keys/
 encryption_key*
+
+# Local scratch scripts (may contain credentials)
+scripts/_tmp_*

@@ -52,8 +52,11 @@ class MyBrokerConnector(BrokerConnector):
 
 ## Shared platforms
 
-If a new broker runs software already supported (e.g. Zanibal E-Business Suite / "IW" portals), subclass the
-shared base (`app/connectors/zanibal_iw/base.py`) instead of writing a new connector.
+If a new broker runs software already supported, subclass the shared base instead of writing a new connector:
+
+- Zanibal E-Business Suite / "IW" portals: `app/connectors/zanibal_iw/base.py`
+- NaYa OMS etrade portals: `app/connectors/naya_oms/base.py`
+- Caladata Folio / CitiTrader (`/customers/` + `folio/authCustomer`): `app/connectors/caladata_folio/base.py`
 
 ## Rules
 
@@ -74,9 +77,18 @@ shared base (`app/connectors/zanibal_iw/base.py`) instead of writing a new conne
 | `fundvine` | operational | NaYa OMS cookies + ASMX JSON; see [FUNDVINE.md](FUNDVINE.md) |
 | `iconstock` | operational | NaYa OMS cookies + ASMX JSON; see [ICONSTOCK.md](ICONSTOCK.md) |
 | `atlas` | operational | Caladata Folio cookies + WebSocket; see [ATLAS.md](ATLAS.md) |
+| `smadac` | operational | Caladata Folio white-label (SMATrade); see [SMADAC.md](SMADAC.md) |
+| `ava` | operational | Oracle APEX portal (dashboard, valuation PDF, live chart); see [AVA.md](AVA.md) |
+| `coronation` | operational | Cookie JWT + AES-GCM API; see [CORONATION.md](CORONATION.md) |
+| `meritrade` | operational | Bearer + X-Registration-Key API; see [MERITRADE.md](MERITRADE.md) |
+| `capex` | scaffolded | Capex Next.js BFF (login upstream 502); see [CAPEX.md](CAPEX.md) |
+| `capitalbancorp` | operational | Blazor TradePal dashboard scrape; see [CAPITALBANCORP.md](CAPITALBANCORP.md) |
 | `vetiva` | scaffolded | Authenticated HTTP (Bearer JWT, no browser); see [VETIVA.md](VETIVA.md) |
 | `wstc` | scaffolded | Zanibal E-Business Suite subclass; see [ZANIBAL_IW.md](ZANIBAL_IW.md) |
 | `sisl` | scaffolded | Zanibal E-Business Suite subclass; see [ZANIBAL_IW.md](ZANIBAL_IW.md) |
+| `firstsecurities` | scaffolded | Zanibal E-Business Suite subclass (rotating login AES enkey + First Bank deposits); see [ZANIBAL_IW.md](ZANIBAL_IW.md) |
+| `pacsecurities` | operational | MyWealthCare NextAuth + tRPC subclass; see [MYWEALTHCARE.md](MYWEALTHCARE.md) |
+| `investmountain` | operational | Tradebook ABP Bearer TokenAuth (:21021); see [INVESTMOUNTAIN.md](INVESTMOUNTAIN.md) |
 | `cordros` | scaffolded | Authenticated HTTP via SymPlus gateway; see [CORDROS.md](CORDROS.md) |
 | `investnow` | scaffolded | Browser-driven (site encrypts login fields; never re-implemented); see [INVESTNOW.md](INVESTNOW.md) |
 | `example_broker` | registered | Template only |
