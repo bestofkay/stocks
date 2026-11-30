@@ -5,11 +5,12 @@ from __future__ import annotations
 
 import hashlib
 import time
+
 import httpx
 
+from _creds import prompt_credentials
+
 BASE = "https://app.atlassportfolios.com"
-USER = "USER12345"
-PASS = "***REMOVED***"
 
 
 def h85(s: str) -> str:
@@ -18,6 +19,7 @@ def h85(s: str) -> str:
 
 
 def main() -> None:
+    USER, PASS = prompt_credentials("ATLAS", "Atlas")
     with httpx.Client(
         base_url=BASE,
         timeout=60,
