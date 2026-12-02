@@ -44,6 +44,10 @@ from . import api_paths, parser, selectors
 
 logger = logging.getLogger(__name__)
 
+# Login page SPA is slow (observed 7-25s to render the form) — see _open_login_form
+_LOGIN_FORM_ATTEMPTS = 3
+_LOGIN_FORM_MIN_WAIT_MS = 45_000
+
 
 def _host_allowed(url: str) -> bool:
     host = (urlparse(url).hostname or "").lower()
@@ -143,9 +147,7 @@ class AfrinvestConnector(BrokerConnector):
             await self._ensure_browser(headless=options.get("headless"))
             assert self._page is not None
 
-            await self._safe_goto(selectors.LOGIN_URL)
-            await self._dismiss_cookie_banner()
-            await self._wait_for_login_form()
+            await self._open_login_form()
 
             email_el = await self._first_locator(selectors.LOGIN_EMAIL_SELECTORS)
             password_el = await self._first_locator(selectors.LOGIN_PASSWORD_SELECTORS)
@@ -168,7 +170,7 @@ class AfrinvestConnector(BrokerConnector):
             try:
                 await self._page.wait_for_url(
                     lambda url: "/auth" not in url,
-                    timeout=min(15000, settings.playwright_timeout_ms),
+                    timeout=max(30_000, settings.playwright_timeout_ms),
                 )
             except Exception:
                 await self._page.wait_for_timeout(min(4000, settings.playwright_timeout_ms))
@@ -544,7 +546,10 @@ class AfrinvestConnector(BrokerConnector):
         try:
             await self._ensure_browser()
             assert self._page is not None
-            await self._safe_goto(selectors.LOGIN_URL)
+            try:
+                await self._open_login_form()
+            except AppError:
+                pass
             email_el = await self._first_locator(selectors.LOGIN_EMAIL_SELECTORS)
             if not email_el:
                 return AuthResult(
@@ -679,6 +684,32 @@ class AfrinvestConnector(BrokerConnector):
             except Exception:
                 continue
 
+    async def _open_login_form(self) -> None:
+        """Load /auth and wait for the email field, reloading on slow renders.
+
+        The Afrinvestor SPA login page routinely takes 7-25s to render the form
+        and occasionally stalls entirely; a single wait made every sync/order
+        fail intermittently. Retry with a fresh load before giving up.
+        """
+        last_exc: Exception | None = None
+        for attempt in range(1, _LOGIN_FORM_ATTEMPTS + 1):
+            try:
+                await self._safe_goto(selectors.LOGIN_URL)
+                await self._dismiss_cookie_banner()
+                await self._wait_for_login_form()
+                return
+            except AppError as exc:
+                if exc.code != ErrorCode.PROVIDER_UNAVAILABLE:
+                    raise
+                last_exc = exc
+                logger.warning(
+                    "Afrinvestor login form not ready (attempt %d/%d)",
+                    attempt,
+                    _LOGIN_FORM_ATTEMPTS,
+                )
+        assert last_exc is not None
+        raise last_exc
+
     async def _wait_for_login_form(self) -> None:
         assert self._page is not None
         settings = get_settings()
@@ -686,7 +717,7 @@ class AfrinvestConnector(BrokerConnector):
             await self._page.wait_for_selector(
                 'input[type="email"]',
                 state="visible",
-                timeout=settings.playwright_timeout_ms,
+                timeout=max(settings.playwright_timeout_ms, _LOGIN_FORM_MIN_WAIT_MS),
             )
         except Exception as exc:
             raise AppError(
