@@ -32,6 +32,7 @@ os.environ.setdefault(
 os.environ.setdefault("APP_SECRET_KEY", os.environ.get("APP_SECRET_KEY") or ("x" * 48))
 
 from app.connectors.cordros.connector import CordrosConnector  # noqa: E402
+from _creds import prompt_credentials  # noqa: E402
 
 
 def _jsonable(value):
@@ -49,8 +50,7 @@ def _jsonable(value):
 
 
 async def main() -> int:
-    user = os.environ.get("CD_USER", "").strip()
-    password = os.environ.get("CD_PASS", "")
+    user, password = prompt_credentials("CD")
     if not user or not password:
         print("Set CD_USER and CD_PASS", file=sys.stderr)
         return 1

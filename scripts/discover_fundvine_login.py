@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import httpx
+from _creds import prompt_credentials  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "https://etrade.fundvinesecurities.com"
@@ -16,8 +17,7 @@ OUT = ROOT / "logs" / "fundvine_login_probe.txt"
 
 
 def main() -> int:
-    user = os.environ.get("FV_USER", "").strip()
-    password = os.environ.get("FV_PASS", "")
+    user, password = prompt_credentials("FV")
     if not user or not password:
         print("Set FV_USER and FV_PASS", file=sys.stderr)
         return 1

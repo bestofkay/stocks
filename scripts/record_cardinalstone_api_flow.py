@@ -20,6 +20,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
+from getpass import getpass
+
+from _creds import prompt_credentials  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = os.environ.get("API_BASE", "http://127.0.0.1:8000")
@@ -87,14 +90,13 @@ def _truthy(name: str) -> bool:
 
 
 def main() -> int:
-    cs_user = os.environ.get("CS_USER", "").strip()
-    cs_pass = os.environ.get("CS_PASS", "")
+    cs_user, cs_pass = prompt_credentials("CS")
     if not cs_user or not cs_pass:
         print("Set CS_USER and CS_PASS", file=sys.stderr)
         return 1
 
     app_email = os.environ.get("APP_EMAIL", f"cs+{uuid.uuid4().hex[:8]}@example.com")
-    app_password = os.environ.get("APP_PASSWORD", "***REMOVED***")
+    app_password = os.environ.get("APP_PASSWORD") or getpass("App user password: ")
     timeout = float(os.environ.get("HTTP_TIMEOUT", "180"))
 
     flow = Flow()

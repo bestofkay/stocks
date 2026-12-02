@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT))
 from app.connectors.models import OrderRequest, OrderSide, OrderType  # noqa: E402
 from app.connectors.smadac.connector import SmadacConnector  # noqa: E402
 from app.core.errors import AppError  # noqa: E402
+from _creds import prompt_credentials  # noqa: E402
 
 OUT = ROOT / "logs" / "smadac_connector_flow.json"
 
@@ -36,8 +37,7 @@ def _ser(obj):
 
 
 async def main() -> int:
-    user = os.environ.get("SMADAC_USER", "").strip()
-    password = os.environ.get("SMADAC_PASS", "")
+    user, password = prompt_credentials("SMADAC")
     if not user or not password:
         print("Set SMADAC_USER and SMADAC_PASS", file=sys.stderr)
         return 1

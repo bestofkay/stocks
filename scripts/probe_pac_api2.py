@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import httpx
+from _creds import prompt_credentials  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "logs" / "pac_api_probe.json"
@@ -49,8 +50,7 @@ def unwrap(parsed):
 
 
 def main() -> int:
-    user = os.environ["PAC_USER"].strip()
-    password = os.environ["PAC_PASS"]
+    user, password = prompt_credentials("PAC")
     result: dict = {"calls": []}
     headers = {
         "User-Agent": UA,

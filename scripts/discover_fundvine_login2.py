@@ -9,14 +9,14 @@ import sys
 from pathlib import Path
 
 import httpx
+from _creds import prompt_credentials  # noqa: E402
 
 BASE = "https://etrade.fundvinesecurities.com"
 OUT = Path(__file__).resolve().parents[1] / "logs" / "fundvine_login2.txt"
 
 
 def main() -> int:
-    user = os.environ["FV_USER"].strip()
-    password = os.environ["FV_PASS"]
+    user, password = prompt_credentials("FV")
     lines: list[str] = []
 
     with httpx.Client(base_url=BASE, timeout=60.0, follow_redirects=False) as client:

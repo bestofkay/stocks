@@ -19,6 +19,7 @@ from cryptography.hazmat.primitives.asymmetric import padding
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from app.connectors.investnaija import api_paths as ap  # noqa: E402
+from _creds import prompt_credentials  # noqa: E402
 
 OUT = ROOT / "logs" / "investnaija_order_probe17.json"
 
@@ -48,8 +49,7 @@ def classify(jb: Any) -> str:
 
 
 async def main() -> int:
-    email = os.environ["IN_USER"].strip()
-    password = os.environ["IN_PASS"]
+    email, password = prompt_credentials("IN")
     live = os.environ.get("LIVE_ORDER", "").strip().lower() in {"1", "true", "yes"}
     base_headers = {
         "Accept": "application/json, text/plain, */*",

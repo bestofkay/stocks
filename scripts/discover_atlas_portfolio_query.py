@@ -13,6 +13,7 @@ from pathlib import Path
 
 import httpx
 import websockets
+from _creds import prompt_credentials  # noqa: E402
 
 BASE = "https://app.atlassportfolios.com"
 WS_URL = "wss://app.atlassportfolios.com/cftrader"
@@ -97,8 +98,7 @@ async def ask(ws, payload, def_id, timeout=12.0):
 
 
 async def main():
-    user = os.environ["ATLAS_USER"]
-    password = os.environ["ATLAS_PASS"]
+    user, password = prompt_credentials("ATLAS")
     cookies, uid, accts = await login(user, password)
     acct = accts[0] if accts else None
     cookie_header = "; ".join(f"{k}={v}" for k, v in cookies.items())

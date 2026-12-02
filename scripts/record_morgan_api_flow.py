@@ -16,6 +16,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
+from getpass import getpass
+
+from _creds import prompt_credentials  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = os.environ.get("API_BASE", "http://127.0.0.1:8000")
@@ -79,14 +82,13 @@ def _json(r: httpx.Response):
 
 
 def main() -> int:
-    morgan_user = os.environ.get("MORGAN_USER", "").strip()
-    morgan_pass = os.environ.get("MORGAN_PASS", "")
+    morgan_user, morgan_pass = prompt_credentials("MORGAN")
     if not morgan_user or not morgan_pass:
         print("Set MORGAN_USER and MORGAN_PASS", file=sys.stderr)
         return 1
 
     app_email = os.environ.get("APP_EMAIL", f"morgan+{uuid.uuid4().hex[:8]}@example.com")
-    app_password = os.environ.get("APP_PASSWORD", "***REMOVED***")
+    app_password = os.environ.get("APP_PASSWORD") or getpass("App user password: ")
     # Sync + Turnstile can take several minutes
     timeout = float(os.environ.get("HTTP_TIMEOUT", "300"))
 

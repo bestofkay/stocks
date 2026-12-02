@@ -16,6 +16,7 @@ import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+from _creds import prompt_credentials  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -75,8 +76,7 @@ async def write_status(d: dict) -> None:
 
 
 async def main() -> int:
-    user = os.environ["MORGAN_USER"].strip()
-    password = os.environ["MORGAN_PASS"]
+    user, password = prompt_credentials("MORGAN")
     wait_sec = int(os.environ.get("CAPTCHA_WAIT_SEC", "300"))
     LOGS.mkdir(exist_ok=True)
 

@@ -32,6 +32,7 @@ os.environ.setdefault(
 os.environ.setdefault("PLAYWRIGHT_HEADLESS", "true")
 
 from app.connectors.afrinvestor.connector import AfrinvestConnector  # noqa: E402
+from _creds import prompt_credentials  # noqa: E402
 
 BASE = "https://afrinvestor.com"
 
@@ -86,8 +87,7 @@ def _redact(obj):
 
 
 async def main() -> int:
-    user = os.environ.get("AFR_USER", "").strip()
-    password = os.environ.get("AFR_PASS", "")
+    user, password = prompt_credentials("AFR")
     if not user or not password:
         print("Set AFR_USER and AFR_PASS", file=sys.stderr)
         return 1

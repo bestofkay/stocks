@@ -34,6 +34,7 @@ os.environ.setdefault(
 os.environ.setdefault("APP_SECRET_KEY", os.environ.get("APP_SECRET_KEY") or ("x" * 48))
 
 from app.connectors.registry import create_connector  # noqa: E402
+from _creds import prompt_credentials  # noqa: E402
 
 PROVIDER = (sys.argv[1] if len(sys.argv) > 1 else "wstc").strip().lower()
 if PROVIDER not in {"wstc", "sisl", "firstsecurities"}:
@@ -55,8 +56,7 @@ def _jsonable(value):
 
 
 async def main() -> int:
-    user = os.environ.get("IW_USER", "").strip()
-    password = os.environ.get("IW_PASS", "")
+    user, password = prompt_credentials("IW")
     if not user or not password:
         print("Set IW_USER and IW_PASS (and IW_OTP if 2FA is on)", file=sys.stderr)
         return 1

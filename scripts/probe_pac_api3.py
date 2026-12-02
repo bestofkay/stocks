@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PAC equity list + order validate + settlement banks. Env: PAC_USER / PAC_PASS."""
+"""PAC equity list + order validate + settlement banks. Prompts for credentials (or PAC_USER / PAC_PASS)."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import httpx
+from _creds import prompt_credentials  # noqa: E402
 
 BASE = "https://pac-sec.portal.prod.mywealthcare.io"
 TENANT = "pac-sec"
@@ -28,7 +29,7 @@ def unwrap(raw):
 
 
 def main() -> None:
-    user, password = os.environ["PAC_USER"].strip(), os.environ["PAC_PASS"]
+    user, password = prompt_credentials("PAC")
     out: dict = {}
     headers = {"User-Agent": UA, "Accept": "application/json", "Origin": BASE, "Referer": BASE + "/auth/signin"}
     with httpx.Client(base_url=BASE, headers=headers, follow_redirects=False, timeout=60.0) as c:

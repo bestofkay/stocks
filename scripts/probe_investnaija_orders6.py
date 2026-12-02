@@ -17,6 +17,7 @@ from cryptography.hazmat.primitives.asymmetric import padding
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from app.connectors.investnaija import api_paths as ap  # noqa: E402
+from _creds import prompt_credentials  # noqa: E402
 
 OUT = ROOT / "logs" / "investnaija_order_probe6.json"
 
@@ -32,8 +33,7 @@ def encrypt_password(pw: str) -> str:
 
 
 async def main() -> int:
-    email = os.environ["IN_USER"].strip()
-    password = os.environ["IN_PASS"]
+    email, password = prompt_credentials("IN")
     headers = {
         "Accept": "application/json, text/plain, */*",
         "Origin": ap.APP_ORIGIN,

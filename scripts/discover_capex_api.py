@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from playwright.async_api import async_playwright
+from _creds import prompt_credentials  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "logs" / "capex_api_discover.json"
@@ -59,8 +60,7 @@ def redact(obj, depth=0):
 
 
 async def main() -> int:
-    user = (os.environ.get("CAPEX_USER") or "").strip()
-    password = os.environ.get("CAPEX_PASS") or ""
+    user, password = prompt_credentials("CAPEX")
     if not user or not password:
         print("Set CAPEX_USER and CAPEX_PASS", file=sys.stderr)
         return 1

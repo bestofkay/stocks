@@ -28,6 +28,7 @@ os.environ.setdefault(
 os.environ.setdefault("APP_SECRET_KEY", os.environ.get("APP_SECRET_KEY") or ("x" * 48))
 
 from app.connectors.capitalbancorp.connector import CapitalBancorpConnector  # noqa: E402
+from _creds import prompt_credentials  # noqa: E402
 
 
 def _ser(obj):
@@ -41,8 +42,7 @@ def _ser(obj):
 
 
 async def main() -> int:
-    user = (os.environ.get("CB_USER") or "").strip()
-    password = os.environ.get("CB_PASS") or ""
+    user, password = prompt_credentials("CB")
     if not user or not password:
         print("Set CB_USER and CB_PASS (TradePal UserID + password)", file=sys.stderr)
         return 1

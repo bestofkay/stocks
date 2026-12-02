@@ -19,7 +19,7 @@ def h85(s: str) -> str:
 
 
 def main() -> None:
-    USER, PASS = prompt_credentials("ATLAS", "Atlas")
+    USER, PASS = prompt_credentials("ATLAS", label="Atlas")
     with httpx.Client(
         base_url=BASE,
         timeout=60,

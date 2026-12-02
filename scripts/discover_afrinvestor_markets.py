@@ -25,6 +25,7 @@ os.environ.setdefault("APP_SECRET_KEY", os.environ.get("APP_SECRET_KEY") or ("x"
 os.environ.setdefault("PLAYWRIGHT_HEADLESS", "true")
 
 from app.connectors.afrinvestor.connector import AfrinvestConnector  # noqa: E402
+from _creds import prompt_credentials  # noqa: E402
 
 BASE = "https://afrinvestor.com"
 MARKET_CANDIDATES = [
@@ -44,8 +45,7 @@ MARKET_CANDIDATES = [
 
 
 async def main() -> int:
-    user = os.environ.get("AFR_USER", "").strip()
-    password = os.environ.get("AFR_PASS", "")
+    user, password = prompt_credentials("AFR")
     if not user or not password:
         print("Set AFR_USER and AFR_PASS", file=sys.stderr)
         return 1

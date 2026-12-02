@@ -20,6 +20,7 @@ import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+from _creds import prompt_credentials  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -92,8 +93,7 @@ async def write_status(payload: dict) -> None:
 
 
 async def main() -> int:
-    user = os.environ.get("MORGAN_USER", "").strip()
-    password = os.environ.get("MORGAN_PASS", "")
+    user, password = prompt_credentials("MORGAN")
     if not user or not password:
         print("MORGAN_USER and MORGAN_PASS required", file=sys.stderr)
         return 2

@@ -9,6 +9,7 @@ import os
 import re
 import sys
 from pathlib import Path
+from _creds import prompt_credentials  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -27,8 +28,7 @@ async def dump_inputs(page):
 
 
 async def main() -> int:
-    user = os.environ.get("MORGAN_USER", "").strip()
-    password = os.environ.get("MORGAN_PASS", "")
+    user, password = prompt_credentials("MORGAN")
     if not user or not password:
         print("Set MORGAN_USER / MORGAN_PASS", file=sys.stderr)
         return 1

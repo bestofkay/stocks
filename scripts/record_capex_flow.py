@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT))
 
 from app.connectors.capex.connector import CapexConnector  # noqa: E402
 from app.core.errors import AppError  # noqa: E402
+from _creds import prompt_credentials  # noqa: E402
 
 OUT = ROOT / "logs" / "capex_connector_flow.json"
 
@@ -35,8 +36,7 @@ def _ser(obj):
 
 
 async def main() -> int:
-    user = (os.environ.get("CAPEX_USER") or "").strip()
-    password = os.environ.get("CAPEX_PASS") or ""
+    user, password = prompt_credentials("CAPEX")
     if not user or not password:
         print("Set CAPEX_USER and CAPEX_PASS", file=sys.stderr)
         return 1

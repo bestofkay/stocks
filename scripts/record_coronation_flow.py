@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT))
 from app.connectors.coronation.connector import CoronationConnector  # noqa: E402
 from app.connectors.models import OrderRequest, OrderSide, OrderType  # noqa: E402
 from app.core.errors import AppError  # noqa: E402
+from _creds import prompt_credentials  # noqa: E402
 
 OUT = ROOT / "logs" / "coronation_connector_flow.json"
 
@@ -35,8 +36,7 @@ def _ser(obj):
 
 
 async def main() -> int:
-    user = (os.environ.get("COR_USER") or "").strip()
-    password = os.environ.get("COR_PASS") or ""
+    user, password = prompt_credentials("COR")
     if not user or not password:
         print("Set COR_USER and COR_PASS", file=sys.stderr)
         return 1

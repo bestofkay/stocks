@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 
 import httpx
+from _creds import prompt_credentials  # noqa: E402
 
 BASE = "https://etrade.fundvinesecurities.com"
 OUT = Path(__file__).resolve().parents[1] / "logs" / "fundvine_ashx2.json"
@@ -43,8 +44,7 @@ def login(client: httpx.Client, user: str, password: str) -> None:
 
 
 def main() -> int:
-    user = os.environ["FV_USER"].strip()
-    password = os.environ["FV_PASS"]
+    user, password = prompt_credentials("FV")
     result = {}
     with httpx.Client(base_url=BASE, timeout=30.0, follow_redirects=True) as client:
         login(client, user, password)

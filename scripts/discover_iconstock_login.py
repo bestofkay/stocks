@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 import httpx
+from _creds import prompt_credentials  # noqa: E402
 
 BASE = "https://etrade.iconstockbrokersltd.com"
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,8 +25,7 @@ def grab(html: str, name: str) -> str:
 
 
 def main() -> int:
-    user = os.environ.get("IC_USER", "").strip()
-    password = os.environ.get("IC_PASS", "")
+    user, password = prompt_credentials("IC")
     if not user or not password:
         print("Set IC_USER and IC_PASS", file=sys.stderr)
         return 1

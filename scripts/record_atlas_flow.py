@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT))
 from app.connectors.atlas.connector import AtlasConnector  # noqa: E402
 from app.connectors.models import OrderRequest, OrderSide, OrderType  # noqa: E402
 from app.core.errors import AppError  # noqa: E402
+from _creds import prompt_credentials  # noqa: E402
 
 OUT = ROOT / "logs" / "atlas_connector_flow.json"
 
@@ -35,8 +36,7 @@ def _ser(obj):
 
 
 async def main() -> int:
-    user = os.environ.get("ATLAS_USER", "").strip()
-    password = os.environ.get("ATLAS_PASS", "")
+    user, password = prompt_credentials("ATLAS")
     if not user or not password:
         print("Set ATLAS_USER and ATLAS_PASS", file=sys.stderr)
         return 1

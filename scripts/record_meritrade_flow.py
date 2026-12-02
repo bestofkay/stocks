@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT))
 from app.connectors.meritrade.connector import MeritradeConnector  # noqa: E402
 from app.connectors.models import OrderRequest, OrderSide, OrderType  # noqa: E402
 from app.core.errors import AppError  # noqa: E402
+from _creds import prompt_credentials  # noqa: E402
 
 OUT = ROOT / "logs" / "meritrade_connector_flow.json"
 
@@ -40,8 +41,7 @@ def _truthy(name: str) -> bool:
 
 
 async def main() -> int:
-    user = (os.environ.get("MERIT_USER") or "").strip()
-    password = os.environ.get("MERIT_PASS") or ""
+    user, password = prompt_credentials("MERIT")
     if not user or not password:
         print("Set MERIT_USER and MERIT_PASS", file=sys.stderr)
         return 1

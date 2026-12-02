@@ -13,6 +13,7 @@ from pathlib import Path
 
 import httpx
 import websockets
+from _creds import prompt_credentials  # noqa: E402
 
 BASE = "https://app.atlassportfolios.com"
 WS_URL = "wss://app.atlassportfolios.com/cftrader"
@@ -116,8 +117,7 @@ async def ws_ask(ws, payload: dict, *, timeout: float = 8.0) -> dict:
 
 
 async def main() -> int:
-    user = os.environ.get("ATLAS_USER", "").strip()
-    password = os.environ.get("ATLAS_PASS", "")
+    user, password = prompt_credentials("ATLAS")
     if not user or not password:
         print("Set ATLAS_USER / ATLAS_PASS", file=sys.stderr)
         return 1

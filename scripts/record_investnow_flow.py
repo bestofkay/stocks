@@ -32,6 +32,7 @@ os.environ.setdefault(
 os.environ.setdefault("APP_SECRET_KEY", os.environ.get("APP_SECRET_KEY") or ("x" * 48))
 
 from app.connectors.investnow.connector import InvestNowConnector  # noqa: E402
+from _creds import prompt_credentials  # noqa: E402
 
 
 def _jsonable(value):
@@ -49,8 +50,7 @@ def _jsonable(value):
 
 
 async def main() -> int:
-    user = os.environ.get("IN_USER", "").strip()
-    password = os.environ.get("IN_PASS", "")
+    user, password = prompt_credentials("IN")
     if not user or not password:
         print("Set IN_USER and IN_PASS (IN_HEADED=1 to show the browser)", file=sys.stderr)
         return 1

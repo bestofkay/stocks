@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from app.connectors.zanibal_iw.base import aes_cryptojs_encrypt  # noqa: E402
+from _creds import prompt_credentials  # noqa: E402
 
 BASE = "https://myportfolio.first-securities.com"
 LOGIN = "/securities/Home/Login"
@@ -24,8 +25,7 @@ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like 
 
 
 def main() -> int:
-    user = os.environ.get("FS_USER", "").strip()
-    password = os.environ.get("FS_PASS", "")
+    user, password = prompt_credentials("FS")
     if not user or not password:
         print("Set FS_USER and FS_PASS", file=sys.stderr)
         return 1

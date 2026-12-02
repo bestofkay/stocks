@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 import httpx
+from _creds import prompt_credentials  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "logs" / "csl_login_probe.json"
@@ -40,8 +41,7 @@ def redact(obj):
 
 
 def main() -> int:
-    user = (os.environ.get("CSL_USER") or "").strip().lower()
-    password = os.environ.get("CSL_PASS") or ""
+    user, password = prompt_credentials("CSL")
     if not user or not password:
         print("Set CSL_USER and CSL_PASS", file=sys.stderr)
         return 1

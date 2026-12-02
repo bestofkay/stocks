@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from playwright.async_api import async_playwright
+from _creds import prompt_credentials  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "logs" / "capitalbancorp_headed_discover.json"
@@ -36,8 +37,7 @@ def redact(obj):
 
 
 async def main() -> int:
-    user = (os.environ.get("CB_USER") or "").strip()
-    password = os.environ.get("CB_PASS") or ""
+    user, password = prompt_credentials("CB")
     if not user or not password:
         print("Set CB_USER and CB_PASS", file=sys.stderr)
         return 1

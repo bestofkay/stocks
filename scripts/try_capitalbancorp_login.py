@@ -2,7 +2,7 @@
 """Retry Capital Bancorp TradePal login with multiple UserID candidates.
 
 Env:
-  CB_PASS (required)
+  CB_USER / CB_PASS — optional; prompted for when not set
   CB_USER_CANDIDATES — optional comma-separated UserIDs to try first
 """
 
@@ -18,6 +18,8 @@ from pathlib import Path
 
 from playwright.async_api import async_playwright
 
+from _creds import prompt_credentials  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "logs" / "capitalbancorp_login_attempts.json"
 LOGIN = "https://www.capitalbancorpngonline.com/Bancorp_TradePal/login"
@@ -32,12 +34,6 @@ def candidates(password_hint_user: str) -> list[str]:
         password_hint_user.lower(),
         (password_hint_user.split("@")[0] if "@" in password_hint_user else "").upper(),
         (password_hint_user.split("@")[0] if "@" in password_hint_user else "").lower(),
-        "user.name",
-        "username",
-        "name",
-        "Doe",
-        "JAMes",
-        "DOE.JAMES",
     ]
     # common phone formats if provided
     phones = [
@@ -97,11 +93,7 @@ async def attempt(page, user: str, password: str) -> dict:
 
 
 async def main() -> int:
-    password = os.environ.get("CB_PASS") or ""
-    seed_user = (os.environ.get("CB_USER") or "user@example.com").strip()
-    if not password:
-        print("Set CB_PASS", file=sys.stderr)
-        return 1
+    seed_user, password = prompt_credentials("CB", label="CapitalBancorp")
 
     users = candidates(seed_user)
     print("Trying", len(users), "UserID candidates", flush=True)

@@ -11,6 +11,7 @@ from pathlib import Path
 
 import httpx
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from _creds import prompt_credentials  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "logs" / "coronation_decrypted.json"
@@ -58,8 +59,7 @@ def scrub(o):
 
 
 def main() -> int:
-    email = os.environ.get("COR_USER", "").strip()
-    password = os.environ.get("COR_PASS", "")
+    email, password = prompt_credentials("COR")
     if not email or not password:
         print("Set COR_USER and COR_PASS", file=sys.stderr)
         return 1

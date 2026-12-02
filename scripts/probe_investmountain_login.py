@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import httpx
+from _creds import prompt_credentials  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "logs" / "investmountain_login_probe.json"
@@ -37,8 +38,7 @@ def redact(obj):
 
 
 def main() -> int:
-    user = (os.environ.get("IM_USER") or "").strip()
-    password = os.environ.get("IM_PASS") or ""
+    user, password = prompt_credentials("IM")
     if not user or not password:
         print("Set IM_USER and IM_PASS", file=sys.stderr)
         return 1

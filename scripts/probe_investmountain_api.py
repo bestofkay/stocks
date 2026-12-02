@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import httpx
+from _creds import prompt_credentials  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "logs" / "investmountain_api_probe.json"
@@ -38,8 +39,7 @@ def redact(obj):
 
 
 def main() -> int:
-    user = os.environ["IM_USER"].strip()
-    password = os.environ["IM_PASS"]
+    user, password = prompt_credentials("IM")
     result: dict = {"steps": []}
     headers = {
         "User-Agent": UA,

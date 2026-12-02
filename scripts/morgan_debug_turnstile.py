@@ -7,6 +7,7 @@ import json
 import os
 import sys
 from pathlib import Path
+from _creds import prompt_credentials  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -16,8 +17,7 @@ OUT = LOGS / "morgan_turnstile_debug.json"
 
 
 async def main() -> int:
-    user = os.environ["MORGAN_USER"].strip()
-    password = os.environ["MORGAN_PASS"]
+    user, password = prompt_credentials("MORGAN")
     from playwright.async_api import async_playwright
 
     PROFILE.mkdir(exist_ok=True)

@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import httpx
+from _creds import prompt_credentials  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "logs" / "coronation_api_discover.json"
@@ -17,8 +18,7 @@ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like 
 
 
 def main() -> int:
-    email = (os.environ.get("COR_USER") or os.environ.get("ATLAS_USER") or "").strip()
-    password = os.environ.get("COR_PASS") or os.environ.get("ATLAS_PASS") or ""
+    email, password = prompt_credentials("COR", "ATLAS")
     if not email or not password:
         print("Set COR_USER and COR_PASS", file=sys.stderr)
         return 1

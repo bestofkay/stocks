@@ -35,6 +35,7 @@ os.environ.setdefault(
 os.environ.setdefault("APP_SECRET_KEY", os.environ.get("APP_SECRET_KEY") or ("x" * 48))
 
 from app.connectors.vetiva.connector import VetivaConnector  # noqa: E402
+from _creds import prompt_credentials  # noqa: E402
 
 
 def _jsonable(value):
@@ -52,8 +53,7 @@ def _jsonable(value):
 
 
 async def main() -> int:
-    user = os.environ.get("VT_USER", "").strip()
-    password = os.environ.get("VT_PASS", "")
+    user, password = prompt_credentials("VT")
     if not user or not password:
         print("Set VT_USER and VT_PASS (and VT_OTP if 2FA is on)", file=sys.stderr)
         return 1

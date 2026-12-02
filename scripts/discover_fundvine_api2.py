@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 import httpx
+from _creds import prompt_credentials  # noqa: E402
 
 BASE = "https://etrade.fundvinesecurities.com"
 ROOT = Path(__file__).resolve().parents[1]
@@ -50,8 +51,7 @@ def login(client: httpx.Client, user: str, password: str) -> None:
 
 
 def main() -> int:
-    user = os.environ["FV_USER"].strip()
-    password = os.environ["FV_PASS"]
+    user, password = prompt_credentials("FV")
     result: dict = {}
 
     timeout = httpx.Timeout(20.0, connect=10.0)

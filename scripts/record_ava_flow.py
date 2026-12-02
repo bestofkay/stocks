@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from app.connectors.ava.connector import AvaConnector  # noqa: E402
+from _creds import prompt_credentials  # noqa: E402
 
 OUT = ROOT / "logs" / "ava_connector_flow.json"
 
@@ -33,8 +34,7 @@ def _ser(obj):
 
 
 async def main() -> int:
-    user = os.environ.get("AVA_USER", "").strip()
-    password = os.environ.get("AVA_PASS", "")
+    user, password = prompt_credentials("AVA")
     if not user or not password:
         print("Set AVA_USER and AVA_PASS", file=sys.stderr)
         return 1

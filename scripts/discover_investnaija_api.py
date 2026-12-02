@@ -17,6 +17,7 @@ from cryptography.hazmat.primitives.asymmetric import padding
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from app.connectors.investnaija import api_paths as ap  # noqa: E402
+from _creds import prompt_credentials  # noqa: E402
 
 OUT = ROOT / "logs" / "investnaija_discovery.json"
 
@@ -66,8 +67,7 @@ def pick_list(payload):
 
 
 async def main() -> int:
-    email = (os.environ.get("IN_USER") or os.environ.get("BROKER_USER") or "").strip()
-    password = os.environ.get("IN_PASS") or os.environ.get("BROKER_PASS") or ""
+    email, password = prompt_credentials("IN", "BROKER")
     if not email or not password:
         print("Set IN_USER and IN_PASS", file=sys.stderr)
         return 1

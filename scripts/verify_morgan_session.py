@@ -12,6 +12,7 @@ import json
 import os
 import sys
 from pathlib import Path
+from _creds import prompt_credentials  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -24,8 +25,7 @@ async def main() -> int:
     from app.connectors.morgan.connector import MorganCapitalConnector
     from app.connectors.morgan import session as morgan_session
 
-    user = (os.environ.get("MORGAN_USER") or "").strip()
-    password = os.environ.get("MORGAN_PASS") or ""
+    user, password = prompt_credentials("MORGAN")
     report: dict = {"ok": False, "steps": []}
 
     connector = MorganCapitalConnector()

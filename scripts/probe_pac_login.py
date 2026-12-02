@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import httpx
+from _creds import prompt_credentials  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "logs" / "pac_login_probe.json"
@@ -38,8 +39,7 @@ def redact(obj):
 
 
 def main() -> int:
-    user = (os.environ.get("PAC_USER") or "").strip()
-    password = os.environ.get("PAC_PASS") or ""
+    user, password = prompt_credentials("PAC")
     if not user or not password:
         print("Set PAC_USER and PAC_PASS", file=sys.stderr)
         return 1

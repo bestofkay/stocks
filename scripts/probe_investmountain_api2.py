@@ -6,10 +6,10 @@ import os
 from pathlib import Path
 
 import httpx
+from _creds import prompt_credentials  # noqa: E402
 
 API = "https://investmountain.com:21021"
-USER = os.environ.get("IM_USER", "user@example.com")
-PASS = os.environ.get("IM_PASS", "")
+USER, PASS = prompt_credentials("IM")
 CSCS = os.environ.get("IM_CSCS", "138059407")
 OUT = Path("logs/investmountain_api_probe2.json")
 

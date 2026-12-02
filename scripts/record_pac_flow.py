@@ -30,6 +30,7 @@ os.environ.setdefault("APP_SECRET_KEY", os.environ.get("APP_SECRET_KEY") or ("x"
 
 from app.connectors.models import OrderRequest, OrderSide, OrderType  # noqa: E402
 from app.connectors.registry import create_connector  # noqa: E402
+from _creds import prompt_credentials  # noqa: E402
 
 
 def _jsonable(value):
@@ -47,8 +48,7 @@ def _jsonable(value):
 
 
 async def main() -> int:
-    user = os.environ.get("PAC_USER", "").strip()
-    password = os.environ.get("PAC_PASS", "")
+    user, password = prompt_credentials("PAC")
     if not user or not password:
         print("Set PAC_USER and PAC_PASS", file=sys.stderr)
         return 1

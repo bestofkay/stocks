@@ -41,6 +41,7 @@ os.environ.setdefault("APP_SECRET_KEY", os.environ.get("APP_SECRET_KEY") or ("x"
 from app.connectors.cardinalstone.connector import CardinalStoneConnector  # noqa: E402
 from app.connectors.models import OrderRequest, OrderSide, OrderType  # noqa: E402
 from app.connectors.cardinalstone import parser as cs_parser  # noqa: E402
+from _creds import prompt_credentials  # noqa: E402
 
 
 def _jsonable(value):
@@ -62,8 +63,7 @@ def _truthy(name: str) -> bool:
 
 
 async def main() -> int:
-    user = os.environ.get("CS_USER", "").strip()
-    password = os.environ.get("CS_PASS", "")
+    user, password = prompt_credentials("CS")
     if not user or not password:
         print("Set CS_USER and CS_PASS (and CS_OTP if 2FA is on)", file=sys.stderr)
         return 1

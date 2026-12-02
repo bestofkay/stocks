@@ -13,6 +13,7 @@ from pathlib import Path
 from urllib.parse import urljoin
 
 import httpx
+from _creds import prompt_credentials  # noqa: E402
 
 BASE = "https://app.atlassportfolios.com"
 ROOT = Path(__file__).resolve().parents[1]
@@ -64,8 +65,7 @@ def try_login(client: httpx.Client, user: str, password: str, *, attempts: int =
 
 
 def main() -> int:
-    user = os.environ.get("ATLAS_USER", "").strip()
-    password = os.environ.get("ATLAS_PASS", "")
+    user, password = prompt_credentials("ATLAS")
     if not user or not password:
         print("Set ATLAS_USER and ATLAS_PASS", file=sys.stderr)
         return 1

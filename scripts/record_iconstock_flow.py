@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT))
 from app.connectors.iconstock.connector import IconStockConnector  # noqa: E402
 from app.connectors.models import OrderRequest, OrderSide, OrderType  # noqa: E402
 from app.core.errors import AppError  # noqa: E402
+from _creds import prompt_credentials  # noqa: E402
 
 OUT = ROOT / "logs" / "iconstock_connector_flow.json"
 
@@ -35,8 +36,7 @@ def _ser(obj):
 
 
 async def main() -> int:
-    user = os.environ.get("ICON_USER", "").strip()
-    password = os.environ.get("ICON_PASS", "")
+    user, password = prompt_credentials("ICON")
     if not user or not password:
         print("Set ICON_USER and ICON_PASS", file=sys.stderr)
         return 1

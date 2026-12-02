@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT))
 from app.connectors.fundvine.connector import FundvineConnector  # noqa: E402
 from app.connectors.models import OrderRequest, OrderSide, OrderType  # noqa: E402
 from app.core.errors import AppError  # noqa: E402
+from _creds import prompt_credentials  # noqa: E402
 
 OUT = ROOT / "logs" / "fundvine_connector_flow.json"
 
@@ -35,8 +36,7 @@ def _ser(obj):
 
 
 async def main() -> int:
-    user = os.environ.get("FV_USER", "").strip()
-    password = os.environ.get("FV_PASS", "")
+    user, password = prompt_credentials("FV")
     if not user or not password:
         print("Set FV_USER and FV_PASS", file=sys.stderr)
         return 1

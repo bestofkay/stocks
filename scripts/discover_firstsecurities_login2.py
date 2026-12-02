@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 import httpx
+from _creds import prompt_credentials  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "https://myportfolio.first-securities.com"
@@ -19,8 +20,7 @@ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like 
 
 
 def main() -> int:
-    user = os.environ.get("FS_USER", "").strip()
-    password = os.environ.get("FS_PASS", "")
+    user, password = prompt_credentials("FS")
     if not user or not password:
         print("Set FS_USER and FS_PASS", file=sys.stderr)
         return 1

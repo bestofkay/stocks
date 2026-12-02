@@ -54,7 +54,7 @@ async def _raw(c: AfrinvestConnector, method: str, url: str) -> None:
 
 
 async def main() -> None:
-    user, password = prompt_credentials("AFR", "Afrinvestor")
+    user, password = prompt_credentials("AFR", label="Afrinvestor")
     c = AfrinvestConnector()
     try:
         print("== authenticate")

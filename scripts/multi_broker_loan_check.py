@@ -15,6 +15,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
+from getpass import getpass
+
+from _creds import prompt_credentials  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = os.environ.get("API_BASE", "http://127.0.0.1:8000")
@@ -56,14 +59,13 @@ def _wait_sync(client: httpx.Client, auth: dict, connection_id: int, timeout_sec
 
 
 def main() -> int:
-    user = (os.environ.get("BROKER_USER") or os.environ.get("CS_USER") or "").strip()
-    password = os.environ.get("BROKER_PASS") or os.environ.get("CS_PASS") or ""
+    user, password = prompt_credentials("BROKER", "CS")
     if not user or not password:
         print("Set BROKER_USER and BROKER_PASS", file=sys.stderr)
         return 1
 
     app_email = os.environ.get("APP_EMAIL", f"multi+{uuid.uuid4().hex[:8]}@example.com")
-    app_password = os.environ.get("APP_PASSWORD", "***REMOVED***")
+    app_password = os.environ.get("APP_PASSWORD") or getpass("App user password: ")
     timeout = float(os.environ.get("HTTP_TIMEOUT", "600"))
 
     report: dict = {

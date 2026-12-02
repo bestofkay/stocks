@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 
 import httpx
+from _creds import prompt_credentials  # noqa: E402
 
 BASE = "https://etrade.fundvinesecurities.com"
 ROOT = Path(__file__).resolve().parents[1]
@@ -58,8 +59,7 @@ def asmx(client: httpx.Client, op: str, payload: dict):
 
 
 def main() -> int:
-    user = os.environ["FV_USER"].strip()
-    password = os.environ["FV_PASS"]
+    user, password = prompt_credentials("FV")
     cscs = "0138054839"
     cid = 2916
     result: dict = {}

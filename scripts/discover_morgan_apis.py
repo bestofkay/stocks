@@ -11,6 +11,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
+from _creds import prompt_credentials  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -57,8 +58,7 @@ def _redact(obj):
 
 
 async def main() -> int:
-    user = os.environ.get("MORGAN_USER", "").strip() or os.environ.get("AFR_USER", "").strip()
-    password = os.environ.get("MORGAN_PASS", "") or os.environ.get("AFR_PASS", "")
+    user, password = prompt_credentials("MORGAN", "AFR")
     if not user or not password:
         print("Set MORGAN_USER and MORGAN_PASS", file=sys.stderr)
         return 1
