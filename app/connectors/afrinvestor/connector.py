@@ -11,6 +11,7 @@ Do NOT mark this connector operational until integration tests pass.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import json
 from typing import Any
@@ -47,6 +48,51 @@ logger = logging.getLogger(__name__)
 # Login page SPA is slow (observed 7-25s to render the form) — see _open_login_form
 _LOGIN_FORM_ATTEMPTS = 3
 _LOGIN_FORM_MIN_WAIT_MS = 45_000
+
+# Afrinvestor throttles API calls per account ("Too many attempts. Please wait a
+# minute and try again."). Read-only calls are retried after a pause.
+_RATE_LIMIT_RETRIES = 2
+_RATE_LIMIT_WAIT_S = 60.0
+_RATE_LIMIT_MAX_WAIT_S = 120.0
+_RATE_LIMIT_TEXT = "too many attempts"
+
+# Right after login the Afrinvestor SPA fires ~15 dashboard API calls (news,
+# market movers, notifications, a 100-row equities list...) that count against
+# the same throttle and starve the sync's own calls. None are needed by this
+# connector, so page-originated requests to them are aborted. Requests made via
+# ``page.request`` (the connector's own calls) are not affected by page routes.
+_SPA_NOISE_EXACT_PATHS = frozenset(
+    {
+        "/api/all/invest/equities",
+        "/api/all/invest/equities/holidays",
+        "/api/all/invest/equities/news",
+        "/api/all/invest/equities/recommended",
+        "/api/all/invest/ipos",
+        "/api/all/market-data/token",
+        "/api/all/wallet/hide-balance",
+        "/api/all/wallet/pending-deposits",
+        "/api/all/notifications",
+    }
+)
+_SPA_NOISE_PREFIXES = ("/api/all/invest/equities/market-movers/",)
+
+
+def _is_spa_noise(url: str) -> bool:
+    path = urlparse(url).path.rstrip("/")
+    return path in _SPA_NOISE_EXACT_PATHS or path.startswith(_SPA_NOISE_PREFIXES)
+
+
+def _is_rate_limited(status: int, text: str | None) -> bool:
+    return status == 429 or _RATE_LIMIT_TEXT in (text or "").lower()
+
+
+def _retry_after_seconds(headers: dict[str, str] | None) -> float:
+    raw = (headers or {}).get("retry-after")
+    try:
+        wait = float(raw) if raw is not None else _RATE_LIMIT_WAIT_S
+    except ValueError:
+        wait = _RATE_LIMIT_WAIT_S
+    return max(1.0, min(wait, _RATE_LIMIT_MAX_WAIT_S))
 
 
 def _host_allowed(url: str) -> bool:
@@ -180,6 +226,15 @@ class AfrinvestConnector(BrokerConnector):
                     ErrorCode.NAVIGATION_BLOCKED,
                     "Post-login redirect blocked: landed on unapproved domain",
                     status_code=400,
+                )
+
+            if "/auth" in self._page.url.lower() and await self._page_says_rate_limited():
+                # Throttled login is not a credentials problem — don't mark it as one.
+                self._authenticated = False
+                raise AppError(
+                    ErrorCode.RATE_LIMITED,
+                    "Afrinvestor is rate limiting logins. Please wait a minute and try again.",
+                    status_code=429,
                 )
 
             if await self._any_visible(selectors.CAPTCHA_INDICATORS):
@@ -490,27 +545,58 @@ class AfrinvestConnector(BrokerConnector):
                 "API request blocked: host not in provider allow-list",
                 status_code=400,
             )
-        headers = {"content-type": "application/json"}
-        if method.upper() == "GET":
-            response = await self._page.request.get(url)
-        elif method.upper() == "POST":
-            response = await self._page.request.post(
-                url, data=json.dumps(body or {}), headers=headers
-            )
-        else:
+        method = method.upper()
+        if method not in {"GET", "POST"}:
             raise AppError(
                 ErrorCode.INTERNAL_ERROR,
                 f"Unsupported HTTP method for Afrinvestor API: {method}",
                 status_code=500,
             )
+        headers = {"content-type": "application/json"}
+        # Only reads are retried: a rejected POST (e.g. buy/sell) is surfaced to
+        # the caller rather than silently re-submitted.
+        attempts = 1 + (_RATE_LIMIT_RETRIES if method == "GET" else 0)
+        for attempt in range(1, attempts + 1):
+            if method == "GET":
+                response = await self._page.request.get(url)
+            else:
+                response = await self._page.request.post(
+                    url, data=json.dumps(body or {}), headers=headers
+                )
+            text = await response.text()
+            if not _is_rate_limited(response.status, text) or response.status < 400:
+                break
+            if attempt < attempts:
+                wait = _retry_after_seconds(response.headers)
+                logger.warning(
+                    "Afrinvestor rate limited %s %s; retrying in %.0fs (%d/%d)",
+                    method,
+                    urlparse(url).path,
+                    wait,
+                    attempt,
+                    attempts - 1,
+                )
+                await asyncio.sleep(wait)
 
-        text = await response.text()
         parsed: Any = None
         if text and text.strip():
             try:
                 parsed = json.loads(text)
             except Exception:
                 parsed = None
+
+        if response.status >= 400 and _is_rate_limited(response.status, text):
+            message = (
+                str(parsed.get("message"))
+                if isinstance(parsed, dict) and parsed.get("message")
+                else "Afrinvestor is rate limiting requests. Please wait a minute and try again."
+            )
+            raise AppError(
+                ErrorCode.RATE_LIMITED,
+                message,
+                status_code=429,
+                details={"broker_status": response.status},
+            )
 
         if response.status >= 400:
             message = f"Afrinvestor API returned HTTP {response.status}"
@@ -639,6 +725,9 @@ class AfrinvestConnector(BrokerConnector):
         # Block top-level navigations to unapproved hosts (SSRF protection).
         # Do not intercept every subresource — that can break SPA hydration.
         async def route_handler(route, request):  # noqa: ANN001
+            if _is_spa_noise(request.url):
+                await route.abort()
+                return
             if request.resource_type == "document":
                 parsed = urlparse(request.url)
                 if parsed.scheme in {"http", "https"} and not _host_allowed(request.url):
@@ -750,6 +839,14 @@ class AfrinvestConnector(BrokerConnector):
             except Exception:
                 continue
         return None
+
+    async def _page_says_rate_limited(self) -> bool:
+        assert self._page is not None
+        try:
+            text = await self._page.inner_text("body", timeout=3000)
+        except Exception:
+            return False
+        return _RATE_LIMIT_TEXT in (text or "").lower()
 
     async def _any_visible(self, selector_list: list[str]) -> bool:
         return (await self._first_locator(selector_list)) is not None
