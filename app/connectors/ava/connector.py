@@ -15,6 +15,7 @@ import re
 from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any
+from urllib.parse import urlparse
 
 import httpx
 
@@ -31,6 +32,7 @@ from app.connectors.models import (
     PortfolioSummary,
     ProviderMetadata,
 )
+from app.connectors.http_guard import host_guard_hook
 from app.connectors.registry import register_connector
 from app.core.errors import AppError, ErrorCode
 
@@ -39,11 +41,16 @@ from . import parser
 logger = logging.getLogger(__name__)
 
 ORIGIN = "https://invest.avacapitalplcgroup.com"
+APPROVED_DOMAINS: frozenset[str] = frozenset({"invest.avacapitalplcgroup.com"})
 _PORTAL = "/ords/r/avaweb/portal13001155"
 _USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
 )
+
+
+def _host_allowed(url: str) -> bool:
+    return (urlparse(url).hostname or "").lower() in APPROVED_DOMAINS
 
 
 @register_connector("ava")
@@ -89,7 +96,7 @@ class AvaConnector(BrokerConnector):
                 DataCapability.CASH_BALANCE,
                 DataCapability.PORTFOLIO_SUMMARY,
             ],
-            approved_domains=["invest.avacapitalplcgroup.com"],
+            approved_domains=sorted(APPROVED_DOMAINS),
             notes=(
                 "Oracle APEX portal. Symbol quantity comes from the valuation PDF "
                 "(previous business day) and market value is overlaid from the live "
@@ -114,6 +121,7 @@ class AvaConnector(BrokerConnector):
             headers={"User-Agent": _USER_AGENT},
             follow_redirects=True,
             timeout=60,
+            event_hooks={"request": [host_guard_hook(_host_allowed, self.provider_name)]},
         )
         try:
             login_page = await self._client.get("/ords/f?p=1300:LOGIN_DESKTOP")
@@ -140,6 +148,9 @@ class AvaConnector(BrokerConnector):
             dashboard = await self._client.get(redirect)
             dashboard.raise_for_status()
             self._snapshot = await self._load_snapshot(dashboard.text, str(dashboard.url))
+        except AppError:
+            await self.disconnect()
+            raise
         except httpx.TimeoutException as exc:
             await self.disconnect()
             raise AppError(ErrorCode.AUTHENTICATION_TIMEOUT, "AVA authentication timed out", status_code=503) from exc

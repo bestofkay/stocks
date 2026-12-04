@@ -36,6 +36,33 @@ class ErrorCode(StrEnum):
     ALREADY_REGISTERED = "ALREADY_REGISTERED"
 
 
+# Broker response fields that are safe to surface to API clients (error text / codes only).
+_SAFE_BROKER_FIELDS = frozenset(
+    {"message", "msg", "error", "error_description", "detail", "title", "code",
+     "errorcode", "status", "statuscode", "success", "description", "reason"}
+)
+_MAX_BROKER_FIELD_LEN = 300
+
+
+def _summarize_broker_payload(value: Any) -> dict[str, Any]:
+    """Reduce a raw broker response to its error-describing scalar fields.
+
+    Raw bodies can carry tokens, account numbers or other customer data, so only
+    short scalar values under well-known error keys are kept.
+    """
+    if not isinstance(value, dict):
+        return {}
+    out: dict[str, Any] = {}
+    for key, val in value.items():
+        if str(key).lower() not in _SAFE_BROKER_FIELDS:
+            continue
+        if isinstance(val, bool) or isinstance(val, (int, float)) or val is None:
+            out[key] = val
+        elif isinstance(val, str):
+            out[key] = val[:_MAX_BROKER_FIELD_LEN]
+    return out
+
+
 class AppError(Exception):
     """Application error with a safe client-facing message."""
 
@@ -51,7 +78,10 @@ class AppError(Exception):
         self.code = code
         self.message = message
         self.status_code = status_code
-        self.details = details or {}
+        details = dict(details or {})
+        if "broker" in details:
+            details["broker"] = _summarize_broker_payload(details["broker"])
+        self.details = details
 
     def to_dict(self) -> dict[str, Any]:
         payload: dict[str, Any] = {

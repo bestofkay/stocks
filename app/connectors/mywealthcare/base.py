@@ -173,17 +173,21 @@ class MyWealthCareConnector(BrokerConnector):
                 },
                 headers={"Content-Type": "application/x-www-form-urlencoded"},
             )
-            body_text = resp.text[:500]
             try:
                 body = resp.json()
             except Exception:
                 body = {}
+            if not isinstance(body, dict):
+                body = {}
 
             if resp.status_code >= 400:
+                # Don't echo the raw body (may contain session data); keep only a short error string.
+                reason = body.get("error") or body.get("message")
+                reason = str(reason)[:200] if isinstance(reason, str) and reason else ""
                 return AuthResult(
                     success=False,
                     status="failed",
-                    message=f"Login rejected (HTTP {resp.status_code}): {body_text}",
+                    message=f"Login rejected (HTTP {resp.status_code})" + (f": {reason}" if reason else ""),
                 )
 
             url = str(body.get("url") or "")

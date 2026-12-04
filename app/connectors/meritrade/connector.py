@@ -37,6 +37,7 @@ from app.connectors.models import (
     PortfolioSummary,
     ProviderMetadata,
 )
+from app.connectors.http_guard import host_guard_hook
 from app.connectors.registry import register_connector
 from app.core.errors import AppError, ErrorCode
 
@@ -481,6 +482,7 @@ class MeritradeConnector(BrokerConnector):
         kwargs: dict[str, Any] = {
             "timeout": httpx.Timeout(60.0),
             "follow_redirects": True,
+            "event_hooks": {"request": [host_guard_hook(_host_allowed, self.provider_name)]},
             "headers": {"User-Agent": _USER_AGENT},
         }
         if self.transport is not None:

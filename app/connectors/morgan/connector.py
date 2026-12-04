@@ -310,14 +310,16 @@ class MorganCapitalConnector(BrokerConnector):
         if not chrome:
             return await self._authenticate_playwright_channel(username, password, options)
 
-        port = int(options.get("cdp_port") or 9335)
         wait_sec = int(options.get("captcha_timeout_sec") or 180)
         profile = tempfile.mkdtemp(prefix="morgan_pw_")
         self._chrome_profile = profile
+        # Port 0 lets Chrome pick a random free port (written to DevToolsActivePort),
+        # so other local processes can't pre-guess a fixed CDP port and hijack the session.
         self._chrome_proc = subprocess.Popen(
             [
                 chrome,
-                f"--remote-debugging-port={port}",
+                "--remote-debugging-address=127.0.0.1",
+                "--remote-debugging-port=0",
                 f"--user-data-dir={profile}",
                 "--no-first-run",
                 "--no-default-browser-check",
@@ -333,8 +335,11 @@ class MorganCapitalConnector(BrokerConnector):
 
         self._playwright = await async_playwright().start()
         browser = None
+        port_file = os.path.join(profile, "DevToolsActivePort")
         for _ in range(25):
             try:
+                with open(port_file, encoding="utf-8") as fh:
+                    port = int(fh.readline().strip())
                 browser = await self._playwright.chromium.connect_over_cdp(
                     f"http://127.0.0.1:{port}"
                 )
